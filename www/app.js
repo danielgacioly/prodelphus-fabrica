@@ -1083,7 +1083,8 @@ function startTimer(guide) {
 
 function slidePage(change) {
   if (reducedMotion.matches) return
-  main.querySelector('.focus-body')?.animate([{ transform: `translateX(${change * 72}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], SLIDE)
+  const page = main.querySelector('.focus-body') ?? main.firstElementChild
+  page.animate([{ transform: `translateX(${change * 72}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], SLIDE)
 }
 
 function moveGuide(change) {
@@ -1398,6 +1399,40 @@ document.addEventListener('keydown', (event) => {
 })
 
 addEventListener('hashchange', () => { if (dialog.open) dialog.close(); render(); scrollTo(0, 0) })
+
+const SWIPE_MIN_PX = 70
+const SWIPE_MAX_MS = 700
+let swipeStart = null
+
+function swipeTarget(change) {
+  const back = main.querySelector('.back')
+  if (back) return change < 0 ? back : null
+  const tabs = [...document.querySelectorAll('nav a')]
+  return tabs[tabs.findIndex((tab) => tab.hasAttribute('aria-current')) + change]
+}
+
+function swipe(change) {
+  const target = swipeTarget(change)
+  if (!target) return
+  addEventListener('hashchange', () => slidePage(change), { once: true })
+  location.hash = target.hash
+}
+
+main.addEventListener('touchstart', ({ touches }) => {
+  const usable = touches.length === 1 && !main.querySelector('.focus')
+  swipeStart = usable ? { x: touches[0].clientX, y: touches[0].clientY, at: performance.now() } : null
+}, { passive: true })
+
+main.addEventListener('touchcancel', () => { swipeStart = null })
+
+main.addEventListener('touchend', ({ changedTouches: [touch] }) => {
+  if (!swipeStart) return
+  const { x, y, at } = swipeStart
+  swipeStart = null
+  const across = touch.clientX - x
+  const isSwipe = Math.abs(across) >= SWIPE_MIN_PX && Math.abs(across) > 2 * Math.abs(touch.clientY - y) && performance.now() - at <= SWIPE_MAX_MS
+  if (isSwipe) swipe(across < 0 ? 1 : -1)
+})
 
 addEventListener('resize', () => {
   if (document.activeElement.matches('input, textarea')) document.activeElement.scrollIntoView({ block: 'center' })

@@ -52,7 +52,13 @@ async function openApp() {
     await wait(1000)
   }
   await until('tela inicial', () => run("document.querySelector('.hero') !== null"))
-  return { run, tap, close: () => socket.close() }
+  const swipe = async (distance) => {
+    const middle = await run('({ x: innerWidth / 2, y: innerHeight * 0.6 })')
+    await send('Input.synthesizeScrollGesture', { ...middle, xDistance: distance, yDistance: 0, speed: 1600, preventFling: true, gestureSourceType: 'touch' })
+    await wait(1000)
+    return run('location.hash')
+  }
+  return { run, tap, swipe, close: () => socket.close() }
 }
 
 async function goTo(app, route) {
@@ -67,6 +73,13 @@ function photo(name) {
 async function materials(app) {
   await goTo(app, 'materiais')
   return app.run('document.querySelector("main").innerText')
+}
+
+async function checkSwipe(app) {
+  await goTo(app, 'inicio')
+  const visited = []
+  for (const distance of [-400, -400, -400, -400, 400, 400, 400, 400]) visited.push(await app.swipe(distance))
+  assert.deepEqual(visited, ['#formulas', '#materiais', '#salvos', '#salvos', '#materiais', '#formulas', '#inicio', '#inicio'])
 }
 
 async function checkSavedNames(app) {
@@ -148,9 +161,10 @@ try {
   await wait(1000)
   photo('4-preparo')
   await checkSavedNames(app)
+  await checkSwipe(app)
   await checkKeyboard(app)
   app.close()
-  console.log('App aberto, dados mantidos ao fechar e ao atualizar, pesos certos, tela legível com o teclado aberto.')
+  console.log('App aberto, dados mantidos ao fechar e ao atualizar, pesos certos, tela legível com o teclado aberto, abas trocam ao deslizar.')
 } finally {
   writeFileSync('resultado/registro.txt', adb('logcat', '-d', '-t', '2000'))
 }
