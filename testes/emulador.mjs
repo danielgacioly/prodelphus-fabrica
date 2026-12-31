@@ -69,6 +69,26 @@ async function materials(app) {
   return app.run('document.querySelector("main").innerText')
 }
 
+async function checkSavedNames(app) {
+  const save = (name) => app.run(`(() => {
+    document.getElementById('save-calc').click()
+    document.getElementById('save-name').value = ${JSON.stringify(name)}
+    document.getElementById('save-form').requestSubmit()
+    return document.getElementById('save-error')?.textContent ?? ''
+  })()`)
+  await goTo(app, 'resultado')
+  assert.match(await save(''), /Escreva um nome/, 'salvou sem nome')
+  await save('Lote A')
+  await wait(1000)
+  assert.equal(await app.run("document.querySelectorAll('.shelf li').length"), 1)
+  await app.run("document.querySelector('.shelf a').click()")
+  await wait(1000)
+  await app.run("document.querySelector('[data-act=repeat]').click()")
+  await wait(1000)
+  assert.match(await save(' lote a '), /Já existe/, 'aceitou nome repetido')
+  await app.run("document.querySelector('dialog [data-act=close]').click()")
+}
+
 async function checkKeyboard(app) {
   await goTo(app, 'formulas')
   await app.run("document.querySelector('[data-act=new-formula]').click()")
@@ -127,6 +147,7 @@ try {
   await app.run("document.getElementById('start-guide').click()")
   await wait(1000)
   photo('4-preparo')
+  await checkSavedNames(app)
   await checkKeyboard(app)
   app.close()
   console.log('App aberto, dados mantidos ao fechar e ao atualizar, pesos certos, tela legível com o teclado aberto.')

@@ -48,10 +48,12 @@ label.f>input,label.f>textarea{display:block;margin-top:6px;font-weight:400}
 .page{max-width:1120px;margin:auto;padding:26px 24px 60px}
 .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}
 .shelf{border-top:1px solid var(--line)}
-.shelf li{border-bottom:1px solid var(--line)}
-.shelf li>*{display:grid;grid-template-columns:112px minmax(0,1fr) auto;align-items:center;gap:20px;width:100%;min-height:92px;padding:0;border:0;background:none;text-align:left;text-decoration:none}
-.shelf li>*:active{background:var(--canvas)}
-.shelf.no-tint li>*{grid-template-columns:minmax(0,1fr) auto}
+.shelf li{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.row-acts{display:flex;gap:4px}
+.row-acts .btn{min-height:56px;padding:0 12px}
+.shelf li>:first-child{display:grid;grid-template-columns:112px minmax(0,1fr) auto;align-items:center;gap:20px;flex:1;min-width:0;min-height:92px;padding:0;border:0;background:none;text-align:left;text-decoration:none}
+.shelf li>:first-child:active{background:var(--canvas)}
+.shelf.no-tint li>:first-child{grid-template-columns:minmax(0,1fr)}
 .shelf .tints{display:flex;align-self:stretch}
 .tints i{flex:1;background:var(--c)}
 .shelf strong{display:block;font-size:22px;line-height:1.25;letter-spacing:-.015em}
@@ -273,8 +275,9 @@ body:has(.focus) header{display:none}
   .page,.focus{padding-left:16px;padding-right:16px}
   .typed{font-size:72px}
   .keys button{min-height:60px}
-  .shelf li>*{grid-template-columns:44px minmax(0,1fr) auto;gap:14px}
-  .shelf.no-tint li>*{grid-template-columns:minmax(0,1fr) auto}
+  .shelf li{flex-wrap:wrap;gap:0}
+  .shelf li>:first-child{flex-basis:100%;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;min-height:72px}
+  .shelf.no-tint li>:first-child{grid-template-columns:minmax(0,1fr)}
   .shelf strong{font-size:19px}
   .lines li{grid-template-columns:32px minmax(0,1fr) auto;gap:12px;font-size:18px}
   .lines b{font-size:21px}

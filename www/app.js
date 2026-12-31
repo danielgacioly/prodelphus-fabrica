@@ -239,7 +239,7 @@ const HOME_SAVED = 2
 const HOME_PAINTS = 10
 
 function homeView() {
-  const recent = state.saved.slice(0, HOME_SAVED).map((s) => `<li><a href="#salvo-${esc(s.id)}"><span class="tints">${s.lines.map((l) => swatch(l.color)).join('')}</span><span><strong>${esc(s.name)}</strong><small>${savedDate(s)}</small></span></a></li>`).join('')
+  const recent = state.saved.slice(0, HOME_SAVED).map((s) => `<li><a href="#salvo-${esc(s.id)}"><span class="tints">${s.lines.map((l) => swatch(l.color)).join('')}</span><span><strong>${esc(s.name)}</strong><small>${savedDetail(s)}</small></span></a></li>`).join('')
   const paints = ofType('PIGMENT')
   return `<div class="page home">${state.guide ? guideLink() : ''}
     <a class="hero" href="#preparar"><span><strong>Preparo guiado</strong><small>Escolha a fórmula e siga um passo de cada vez.</small><b>Começar</b></span><span class="rail" aria-hidden="true">${HOME_STEPS.map((type) => `<span>${stepIcon(type)}${STEP_TYPES[type].label}</span>`).join('')}</span></a>
@@ -355,6 +355,9 @@ function weighView() {
   })
 }
 
+const rowActs = (what, id, name) => `<div class="row-acts">${[['edit', 'Editar'], ['delete', 'Excluir']].map(([act, label]) =>
+  `<button type="button" class="btn plain" data-act="${act}-${what}" data-id="${esc(id)}" aria-label="${label} ${esc(name)}">${label}</button>`).join('')}</div>`
+
 function formulasView(kind) {
   const isColor = kind === 'COLOR'
   const rows = ofKind(kind)
@@ -362,7 +365,7 @@ function formulasView(kind) {
   return `<div class="page"><div class="head"><h1>Fórmulas</h1><button type="button" class="btn main" data-act="new-formula" data-kind="${noun}" data-from="${route}">Criar ${noun}</button></div>
     ${switcher('Tipo de fórmula', [['formulas', 'Componentes', !isColor], ['formulas-cores', 'Cores', isColor]])}
     <p class="hint">${isColor ? 'Cor é uma mistura de tintas, bases ou outras cores.' : 'Componente junta base, cores, tintas, calcita e até outro componente.'}</p>
-    ${rows.length ? `<ul class="shelf">${rows.map((f) => `<li><a href="#formula-${esc(f.id)}"><span class="tints">${tintsOf(f)}</span><span><strong>${esc(f.name)}</strong><span class="soft">${esc(madeOf(f))}</span></span><span class="go">Ver</span></a></li>`).join('')}</ul>`
+    ${rows.length ? `<ul class="shelf">${rows.map((f) => `<li><a href="#formula-${esc(f.id)}"><span class="tints">${tintsOf(f)}</span><span><strong>${esc(f.name)}</strong><span class="soft">${esc(madeOf(f))}</span></span></a>${rowActs('formula', f.id, f.name)}</li>`).join('')}</ul>`
     : '<p class="wait">Nada cadastrado aqui ainda.</p>'}</div>`
 }
 
@@ -798,19 +801,19 @@ function materialsView(type) {
   return `<div class="page"><div class="head"><h1>Materiais</h1><button type="button" class="btn main" data-act="new-material" data-type="${type}">${isBase ? 'Nova base' : 'Nova tinta'}</button></div>
     ${switcher('Tipo de material', [['materiais', 'Tintas', !isBase], ['materiais-bases', 'Bases', isBase]])}
     <p class="hint">${isBase ? 'As bases que a fábrica usa.' : 'As tintas puras. Para misturar tintas, crie uma cor em Fórmulas.'} A calcita já vem no sistema.</p>
-    <ul class="shelf ${isBase ? 'no-tint' : ''}">${ofType(type).map((m) => `<li><button type="button" data-act="edit-material" data-id="${esc(m.id)}">${isBase ? '' : `<span class="tints">${swatch(m.color)}</span>`}<span><strong>${esc(m.name)}</strong>${m.notes ? `<span class="soft">${esc(m.notes)}</span>` : ''}</span><span class="go">Editar</span></button></li>`).join('')}</ul>
+    <ul class="shelf ${isBase ? 'no-tint' : ''}">${ofType(type).map((m) => `<li><button type="button" data-act="edit-material" data-id="${esc(m.id)}">${isBase ? '' : `<span class="tints">${swatch(m.color)}</span>`}<span><strong>${esc(m.name)}</strong>${m.notes ? `<span class="soft">${esc(m.notes)}</span>` : ''}</span></button>${rowActs('material', m.id, m.name)}</li>`).join('')}</ul>
     <div class="foot"><p>${storageNotice()}</p>
     <button type="button" class="btn plain" data-act="reset">Voltar aos exemplos</button></div></div>`
 }
 
-const savedDate = (record) => new Date(record.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+const savedDetail = ({ what, at }) => [what, new Date(at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })].filter(Boolean).map(esc).join(' · ')
 
 function savedView(kind) {
   const isColor = kind === 'COLOR'
   const rows = state.saved.filter((s) => s.kind === kind)
   return `<div class="page"><h1>Salvos</h1>
     ${switcher('Tipo de salvo', [['salvos', 'Componentes', !isColor], ['salvos-cores', 'Cores', isColor]])}
-    ${rows.length ? `<ul class="shelf">${rows.map((s) => `<li><a href="#salvo-${esc(s.id)}"><span class="tints">${s.lines.map((l) => swatch(l.color)).join('')}</span><span><strong>${esc(s.name)}</strong><span class="soft">${savedDate(s)}</span></span><span class="go">Ver</span></a></li>`).join('')}</ul>`
+    ${rows.length ? `<ul class="shelf">${rows.map((s) => `<li><a href="#salvo-${esc(s.id)}"><span class="tints">${s.lines.map((l) => swatch(l.color)).join('')}</span><span><strong>${esc(s.name)}</strong><span class="soft">${savedDetail(s)}</span></span></a>${rowActs('saved', s.id, s.name)}</li>`).join('')}</ul>`
     : `<p class="wait">${isColor ? 'Nenhuma cor salva ainda.' : 'Nenhum componente salvo ainda.'}</p><a class="btn main" href="#${chooseRoute(kind)}">Preparar</a>`}</div>`
 }
 
@@ -822,8 +825,9 @@ function savedItemView(id) {
   return `<div class="page"><a class="back" href="#${savedRoute(s.kind)}">Voltar</a>
     <div class="head"><h1>${esc(s.name)}</h1>${formulaOf(s.formulaId) ? `<button type="button" class="btn main" data-act="repeat" data-id="${esc(id)}">Preparar de novo</button>` : ''}</div>
     <p class="lead">${s.bases.map((b) => `${esc(b.name)}: <b>${esc(b.text)} ${UNIT_LABEL[b.unit]}</b>`).join(', ')}</p>
+    <p class="soft">${savedDetail(s)}</p>
     <ul class="lines">${s.lines.map((l) => `<li>${swatch(l.color)}<span>${esc(l.name)}</span><b>${formatMass(l.mg)}</b></li>`).join('')}</ul>
-    <div class="acts end"><button type="button" class="btn plain" data-act="delete-saved" data-id="${esc(id)}">Excluir</button></div></div>`
+    <div class="acts end">${rowActs('saved', id, s.name)}</div></div>`
 }
 
 function currentStep(guide) {
@@ -855,7 +859,7 @@ function guideView() {
   const finished = guide.at >= total
   const step = currentStep(guide)
   const { heading, content, buttons } = finished
-    ? { heading: 'Terminou!', content: '<p class="prep-note">As quantidades vão ficar guardadas em Salvos.</p>', buttons: '<button type="button" class="btn main" data-act="guide-save">Terminar</button>' }
+    ? { heading: 'Terminou!', content: '<p class="prep-note">Dê um nome para guardar as quantidades em Salvos.</p>', buttons: '<button type="button" class="btn main" data-act="guide-save">Salvar</button>' }
     : guideStage(guide, step)
   return focusPage({
     back: guide.at || guide.fixing ? '<button type="button" class="btn plain" data-act="guide-back">Voltar</button>' : '', title: guide.name,
@@ -1164,20 +1168,38 @@ function confirmDialog(title, text, label, onYes) {
 function calcRecord(formula) {
   const inputs = calcInputs(formula)
   return {
-    name: `${formula.name}, ${formatMass(baseTotal(inputs))}`, kind: formula.kind, formulaId: formula.id,
+    what: `${formula.name}, ${formatMass(baseTotal(inputs))}`, kind: formula.kind, formulaId: formula.id,
     bases: inputKeys(formula).map((key) => ({ id: key, name: key === WANTED ? 'Quantidade' : nameOf(key), ...state.calc.inputs[key] })),
     lines: resultLines(formula, inputs).map((l) => ({ ...l, name: nameOf(l.materialId), color: colorOf(l.materialId) })),
   }
 }
 
-const saveRecord = (record) => state.saved.unshift({ ...record, id: newId(), at: Date.now() })
+function saveDialog(record, onSaved) {
+  openDialog(`<form id="save-form"><h2>${record.id ? 'Mudar o nome' : 'Que nome você quer dar?'}</h2><p>${esc(record.what ?? record.name)}</p>
+    <label class="f">Nome<input id="save-name" autocomplete="off" maxlength="60" value="${esc(record.id ? record.name : '')}"></label>
+    <p class="wrong" id="save-error" role="alert"></p>
+    <div class="form-end"><button type="button" class="btn" data-act="close">Cancelar</button><button class="btn main">Salvar</button></div></form>`)
+  document.getElementById('save-form').onsubmit = (event) => {
+    event.preventDefault()
+    const name = document.getElementById('save-name').value.trim()
+    const error = document.getElementById('save-error')
+    if (!name) { error.textContent = 'Escreva um nome para salvar.'; return }
+    if (state.saved.some((item) => item.id !== record.id && sameName(item.name, name))) { error.textContent = 'Já existe um salvo com esse nome. Escolha outro.'; return }
+    const what = record.what ?? record.name
+    if (record.id) state.saved = state.saved.map((item) => (item.id === record.id ? { ...record, what, name } : item))
+    else state.saved.unshift({ ...record, what, name, id: newId(), at: Date.now() })
+    dialog.close()
+    toast('Salvo')
+    onSaved()
+  }
+}
 
 function saveCalc() {
   const record = calcRecord(formulaOf(state.calc.formulaId))
-  saveRecord(record)
-  state.calc = emptyCalc()
-  toast('Salvo')
-  go(savedRoute(record.kind))
+  saveDialog(record, () => {
+    state.calc = emptyCalc()
+    go(savedRoute(record.kind))
+  })
 }
 
 function moveCalc(change) {
@@ -1205,17 +1227,9 @@ function materialDialog(type, id, onSaved = render) {
     ${type === 'PIGMENT' ? `<div>${colorPicker(color)}</div>` : ''}
     <label class="f">Observação, se tiver<input id="m-notes" autocomplete="off" maxlength="160" value="${esc(current?.notes)}"></label>
     <p class="wrong" id="m-error" role="alert"></p>
-    <div class="form-end">${current ? '<button type="button" class="btn plain" id="m-delete">Excluir</button>' : ''}<button type="button" class="btn" data-act="close">Cancelar</button><button class="btn main">Salvar</button></div></form>`)
+    <div class="form-end"><button type="button" class="btn" data-act="close">Cancelar</button><button class="btn main">Salvar</button></div></form>`)
   const error = document.getElementById('m-error')
   bindColors(dialog, (picked) => { color = picked })
-  if (current) document.getElementById('m-delete').onclick = () => {
-    const uses = usedIn(id)
-    if (uses.length) { error.textContent = `Não dá para excluir. Está em: ${uses.map((f) => f.name).join(', ')}.`; return }
-    state.materials = state.materials.filter((m) => m.id !== id)
-    dialog.close()
-    toast('Excluído')
-    render()
-  }
   document.getElementById('material-form').onsubmit = (event) => {
     event.preventDefault()
     const name = document.getElementById('m-name').value.trim()
@@ -1230,13 +1244,25 @@ function materialDialog(type, id, onSaved = render) {
   }
 }
 
-function deleteFormula(id) {
+function confirmDelete(id, title, text, onYes) {
   const uses = usedIn(id)
   if (uses.length) {
-    openDialog(`<h2>Não dá para excluir</h2><p>Está sendo usada em: ${esc(uses.map((f) => f.name).join(', '))}.</p><div class="form-end"><button type="button" class="btn main" data-act="close">Entendi</button></div>`)
+    openDialog(`<h2>Não dá para excluir</h2><p>Está sendo usado em: ${esc(uses.map((f) => f.name).join(', '))}. Tire de lá primeiro.</p><div class="form-end"><button type="button" class="btn main" data-act="close">Entendi</button></div>`)
     return
   }
-  confirmDialog('Excluir esta fórmula?', 'Os cálculos já salvos continuam em Salvos.', 'Excluir', () => {
+  confirmDialog(title, text, 'Excluir', onYes)
+}
+
+function deleteMaterial(id) {
+  confirmDelete(id, `Excluir ${nameOf(id)}?`, 'Sai da lista de materiais. Não dá para desfazer.', () => {
+    state.materials = state.materials.filter((m) => m.id !== id)
+    toast('Excluído')
+    render()
+  })
+}
+
+function deleteFormula(id) {
+  confirmDelete(id, `Excluir ${nameOf(id)}?`, 'Os cálculos já salvos continuam em Salvos. Não dá para desfazer.', () => {
     const { kind } = formulaOf(id)
     state.formulas = state.formulas.filter((f) => f.id !== id)
     if (state.calc.formulaId === id) state.calc = emptyCalc()
@@ -1310,16 +1336,21 @@ const ACTIONS = {
   'guide-leave': leaveGuideDialog,
   'guide-later': () => go('inicio'),
   'guide-end': endGuide,
-  'guide-save': () => { saveRecord(state.guide.record); toast('Salvo'); endGuide() },
+  'guide-save': () => saveDialog(state.guide.record, endGuide),
   mic: toggleMic,
   'undo-polish': () => { showText(lastPolish.spot, lastPolish.before); settledTexts.add(lastPolish.before); showVoiceStatus(lastPolish.spot, '') },
   discard: leaveDraft,
   'delete-formula': ({ id }) => deleteFormula(id),
-  'delete-saved': ({ id }) => confirmDialog('Excluir este item?', 'Ele sai da lista de salvos.', 'Excluir', () => {
-    const { kind } = state.saved.find((s) => s.id === id)
-    state.saved = state.saved.filter((s) => s.id !== id)
-    go(savedRoute(kind))
-  }),
+  'delete-material': ({ id }) => deleteMaterial(id),
+  'edit-saved': ({ id }) => saveDialog(state.saved.find((s) => s.id === id), render),
+  'delete-saved': ({ id }) => {
+    const { name, kind } = state.saved.find((s) => s.id === id)
+    confirmDialog(`Excluir ${name}?`, 'Sai da lista de salvos. Não dá para desfazer.', 'Excluir', () => {
+      state.saved = state.saved.filter((s) => s.id !== id)
+      toast('Excluído')
+      go(savedRoute(kind))
+    })
+  },
   repeat: ({ id }) => {
     const s = state.saved.find((item) => item.id === id)
     startCalc(s.formulaId, Object.fromEntries(s.bases.map((b) => [b.id, { text: b.text, unit: b.unit }])))
