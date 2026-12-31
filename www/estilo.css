@@ -306,3 +306,11 @@ body:has(.focus) header{display:none}
   .focus-end{position:static;padding:8px 0}
   .focus-end .btn{min-height:56px;font-size:20px}
 }
+@media(max-height:210px){
+  .focus-top{display:none}
+  .focus-body{padding:2px 0}
+  .focus-body h1{font-size:21px}
+  .focus-body .tall{margin-top:4px;min-height:50px;font-size:21px}
+  .focus-end{padding:6px 0 4px}
+  .focus-end .btn{min-height:46px;font-size:18px}
+}
