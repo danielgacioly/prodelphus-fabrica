@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">PD+ - Fábrica</string>
-    <string name="title_activity_main">PD+ - Fábrica</string>
+    <string name="app_name">PD+ Fábrica</string>
+    <string name="title_activity_main">PD+ Fábrica</string>
     <string name="package_name">com.prodelphus.fabrica</string>
     <string name="custom_url_scheme">com.prodelphus.fabrica</string>
 </resources>
