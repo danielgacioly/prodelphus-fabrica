@@ -472,7 +472,7 @@ const STEP_QUESTIONS = {
   PUT: 'O que entra agora?', DO: 'O que a pessoa faz?', WAIT: 'Esperar quanto tempo?', CHECK: 'O que a pessoa confere?', CUSTOM: 'Que passo é esse?',
 }
 
-const typeTiles = (types, act, at = '') => `<div class="types">${types.map((type) => `<button type="button" data-act="${act}" ${at} data-type="${type}">${stepIcon(type)}<strong>${STEP_TYPES[type].label}</strong><small>${STEP_TYPES[type].about}</small></button>`).join('')}</div>`
+const typeTiles = (types, act, at = '', chosen = '') => `<div class="types">${types.map((type) => `<button type="button" data-act="${act}" ${at} data-type="${type}" ${chosen ? `aria-pressed="${type === chosen}"` : ''}>${stepIcon(type)}<strong>${STEP_TYPES[type].label}</strong><small>${STEP_TYPES[type].about}</small></button>`).join('')}</div>`
 
 function stepForm(d, index, isFix) {
   const step = isFix ? d.steps[index].fix : d.steps[index]
@@ -503,12 +503,17 @@ function stepForm(d, index, isFix) {
 
 const stepPage = (d, index) => `<h1>${STEP_QUESTIONS[d.steps[index].type]}</h1>${stepForm(d, index, false)}`
 
+const fixAsked = ({ question }) => `<p class="prep-note">${esc(asQuestion(question))} <b>Não.</b></p>`
+
 function fixPage(d, index) {
-  const { question, fix } = d.steps[index]
-  const asked = `<p class="prep-note">${esc(asQuestion(question))} <b>Não.</b></p>`
-  if (!fix) return `<h1>Se a resposta for não, o que fazer?</h1>${asked}${typeTiles(FIX_TYPES, 'choose-fix', `data-index="${index}"`)}`
-  const heading = fix.type === 'PUT' ? 'O que colocar mais?' : STEP_QUESTIONS[fix.type]
-  return `<h1>${heading}</h1>${asked}${stepForm(d, index, true)}<button type="button" class="btn plain change-fix" data-act="clear-fix" data-index="${index}">Escolher outra ação</button>`
+  const step = d.steps[index]
+  return `<h1>Se a resposta for não, o que fazer?</h1>${fixAsked(step)}${typeTiles(FIX_TYPES, 'choose-fix', `data-index="${index}"`, step.fix?.type)}`
+}
+
+function fixStepPage(d, index) {
+  const step = d.steps[index]
+  const heading = step.fix.type === 'PUT' ? 'O que colocar mais?' : STEP_QUESTIONS[step.fix.type]
+  return `<h1>${heading}</h1>${fixAsked(step)}${stepForm(d, index, true)}`
 }
 
 const LATER = 'Agora não'
@@ -596,7 +601,12 @@ const DRAFT_PAGES = {
   fix: {
     where: (d, index) => `Passo ${index + 1}: se não`,
     body: fixPage,
-    submit: (d, index) => (d.steps[index].fix ? 'Continuar' : CHECK_AGAIN),
+    submit: () => CHECK_AGAIN,
+    problem: () => '',
+  },
+  fixstep: {
+    where: (d, index) => `Passo ${index + 1}: se não`,
+    body: fixStepPage,
     problem: (d, index) => sentence(stepProblem(d.steps[index])),
   },
   notes: {
@@ -639,7 +649,11 @@ function editorView(id, kind) {
   })}</form>`
 }
 
+const SECOND_TAP_MS = 400
+let pageOpenedAt = -SECOND_TAP_MS
+
 function openPage(page, change = 1) {
+  pageOpenedAt = performance.now()
   const d = state.draft
   Object.assign(d, { page, more: false })
   const { type, index } = pageParts(page)
@@ -663,8 +677,9 @@ function nextPage() {
   if (problem) return
   const { type, index } = pageParts(d.page)
   if (type === 'step' && d.steps[index].type === 'CHECK') { openPage(`fix-${index}`); return }
+  if (type === 'fix') d.steps[index].fix = null
   d.addedStep = false
-  if (type === 'step' || type === 'fix') { openPage('how'); return }
+  if (['step', 'fix', 'fixstep'].includes(type)) { openPage('how'); return }
   d.building = false
   const pages = pagesOf(d)
   const next = d.reviewing || type === 'notes' ? firstProblem(d) ?? 'review' : pages[pages.indexOf(d.page) + 1]
@@ -675,6 +690,7 @@ function nextPage() {
 function previousPage() {
   const d = state.draft
   const { type, index } = pageParts(d.page)
+  if (type === 'fixstep') { openPage(`fix-${index}`, -1); return }
   if (type === 'fix') { openPage(`step-${index}`, -1); return }
   if (type === 'step') {
     if (d.addedStep) d.steps.splice(index, 1)
@@ -1272,8 +1288,11 @@ const ACTIONS = {
     state.draft.addedStep = true
     openPage(`step-${steps.length - 1}`)
   },
-  'choose-fix': ({ index, type }) => { state.draft.steps[index].fix = newStep(type); openPage(`fix-${index}`) },
-  'clear-fix': ({ index }) => { state.draft.steps[index].fix = null; openPage(`fix-${index}`, -1) },
+  'choose-fix': ({ index, type }) => {
+    const step = state.draft.steps[index]
+    if (step.fix?.type !== type) step.fix = newStep(type)
+    openPage(`fixstep-${index}`)
+  },
   place: ({ index, id, fix }) => {
     const { steps } = state.draft
     if (fix === undefined) placeIngredient(steps, Number(index), id)
@@ -1312,6 +1331,12 @@ const ACTIONS = {
   reset: () => confirmDialog('Voltar aos exemplos?', 'Tudo o que foi cadastrado aqui será apagado.', 'Apagar e voltar', () => { state = freshState(); render() }),
 }
 
+main.addEventListener('click', (event) => {
+  if (performance.now() - pageOpenedAt >= SECOND_TAP_MS) return
+  event.preventDefault()
+  event.stopPropagation()
+}, true)
+
 document.addEventListener('click', (event) => {
   const target = event.target.closest('[data-act]')
   if (target && (state.guide || target.dataset.act === 'start-guide')) sound ??= new AudioContext()
@@ -1342,6 +1367,10 @@ document.addEventListener('keydown', (event) => {
 })
 
 addEventListener('hashchange', () => { if (dialog.open) dialog.close(); render(); scrollTo(0, 0) })
+
+addEventListener('resize', () => {
+  if (document.activeElement.matches('input, textarea')) document.activeElement.scrollIntoView({ block: 'center' })
+})
 
 setInterval(tick, 250)
 connectAssistant()

@@ -29,20 +29,30 @@ async function openApp() {
   const socket = new WebSocket(target.webSocketDebuggerUrl)
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject })
   let lastId = 0
-  const run = (expression) => new Promise((resolve, reject) => {
+  const send = (method, params) => new Promise((resolve, reject) => {
     const id = ++lastId
     const listen = ({ data }) => {
       const reply = JSON.parse(data)
       if (reply.id !== id) return
       socket.removeEventListener('message', listen)
-      if (reply.result?.exceptionDetails) reject(new Error(JSON.stringify(reply.result.exceptionDetails)))
-      else resolve(reply.result.result.value)
+      if (reply.error) reject(new Error(reply.error.message))
+      else resolve(reply.result)
     }
     socket.addEventListener('message', listen)
-    socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }))
+    socket.send(JSON.stringify({ id, method, params }))
   })
+  const run = async (expression) => {
+    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+    if (exceptionDetails) throw new Error(JSON.stringify(exceptionDetails))
+    return result.value
+  }
+  const tap = async (selector) => {
+    const point = await run(`(() => { const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 } })()`)
+    await send('Input.synthesizeTapGesture', { ...point, gestureSourceType: 'touch' })
+    await wait(1000)
+  }
   await until('tela inicial', () => run("document.querySelector('.hero') !== null"))
-  return { run, close: () => socket.close() }
+  return { run, tap, close: () => socket.close() }
 }
 
 async function goTo(app, route) {
@@ -59,11 +69,31 @@ async function materials(app) {
   return app.run('document.querySelector("main").innerText')
 }
 
+async function checkKeyboard(app) {
+  await goTo(app, 'formulas')
+  await app.run("document.querySelector('[data-act=new-formula]').click()")
+  await wait(1000)
+  const before = await app.run('innerHeight')
+  await app.tap('main input')
+  const after = await until('teclado na tela', async () => {
+    const height = await app.run('innerHeight')
+    return height < before && height
+  })
+  await wait(1000)
+  photo('5-deitado-com-teclado')
+  const hidden = await app.run(`['main h1', 'main input', '#next'].filter((selector) => {
+    const box = document.querySelector(selector).getBoundingClientRect()
+    return box.top < 0 || box.bottom > innerHeight
+  })`)
+  assert.deepEqual(hidden, [], `com o teclado a tela tem ${after} de altura e esconde: ${hidden}`)
+}
+
 mkdirSync('resultado', { recursive: true })
-adb('shell', 'wm', 'size', '800x1340')
+adb('shell', 'wm', 'size', '1340x800')
 adb('shell', 'wm', 'density', '213')
 adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0')
-adb('shell', 'settings', 'put', 'system', 'user_rotation', '1')
+adb('shell', 'settings', 'put', 'system', 'user_rotation', '0')
+adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1')
 adb('install', apk)
 
 try {
@@ -97,8 +127,9 @@ try {
   await app.run("document.getElementById('start-guide').click()")
   await wait(1000)
   photo('4-preparo')
+  await checkKeyboard(app)
   app.close()
-  console.log('App aberto, dados mantidos ao fechar e ao atualizar, pesos certos.')
+  console.log('App aberto, dados mantidos ao fechar e ao atualizar, pesos certos, tela legível com o teclado aberto.')
 } finally {
   writeFileSync('resultado/registro.txt', adb('logcat', '-d', '-t', '2000'))
 }
