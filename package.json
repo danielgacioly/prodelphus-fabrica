@@ -1,0 +1,17 @@
+{
+  "name": "prodelphus-fabrica",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App de tablet para fórmulas e preparo guiado na fábrica",
+  "scripts": {
+    "test": "node --test testes/*.test.cjs",
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  }
+}

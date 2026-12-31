@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pro Delphus Fábrica</title>
+<meta name="claude:search" content="Protótipo de tablet para a fábrica. No início há o Preparo guiado, os últimos preparos, as tintas e Criar fórmula. O preparo pergunta o que fazer e quanto, mostra o peso de cada material e, se a pessoa quiser, guia passo a passo com relógio. Criar faz uma pergunta por tela: nome, materiais, proporção de cada um em relação ao material escolhido, passo a passo e conferência. Fórmulas são de cor (tintas, bases e outras cores) ou de componente (base com cor, tinta, calcita e outros).">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <a href="#inicio" class="logo" aria-label="Início"><img src="logo.svg" alt="Pro Delphus" width="47" height="40"></a>
+  <nav aria-label="Telas">
+    <a href="#inicio">Início</a>
+    <a href="#formulas">Fórmulas</a>
+    <a href="#materiais">Materiais</a>
+    <a href="#salvos">Salvos</a>
+  </nav>
+</header>
+<main id="main"></main>
+<p id="toast" role="status"></p>
+<dialog id="dialog"></dialog>
+<script src="calc.js"></script>
+<script src="preparo.js"></script>
+<script src="voz.js"></script>
+<script src="dados.js"></script>
+<script src="armazem.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
